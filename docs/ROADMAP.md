@@ -28,8 +28,8 @@ Create a clean, reproducible project foundation before working with the FiFAR da
 - [x] Create `.gitignore`.
 - [x] Create `PROJECT_SCOPE.md`.
 - [x] Create `ROADMAP.md`.
-- [ ] Create initial Git repository commit.
-- [ ] Create remote GitHub repository.
+- [x] Create initial Git repository commit.
+- [x] Create remote GitHub repository.
 
 ### Exit Criteria
 
@@ -45,28 +45,44 @@ Understand the actual structure of the FiFAR dataset before making modelling dec
 
 ### Tasks
 
-- [ ] Download the current FiFAR dataset.
-- [ ] Document all relevant files and their relationships.
-- [ ] Inspect alert features and target.
-- [ ] Inspect `model_score`.
-- [ ] Inspect synthetic expert predictions.
-- [ ] Inspect capacity/testbed configuration.
-- [ ] Verify class distribution within the alert population.
-- [ ] Understand temporal structure and provided splits.
-- [ ] Identify missing values and categorical variables.
-- [ ] Check for potential leakage.
-- [ ] Produce a focused EDA notebook/report.
+- [x] Download the current FiFAR dataset.
+- [x] Document all relevant files and their relationships.
+- [x] Inspect alert features and target.
+- [x] Inspect `model_score`.
+- [x] Inspect synthetic expert predictions.
+- [x] Inspect capacity/testbed configuration.
+- [x] Verify class distribution within the alert population.
+- [x] Understand temporal structure and provided splits.
+- [x] Identify missing values and categorical variables.
+- [x] Check for potential leakage.
+- [x] Produce a focused EDA notebook/report.
 
 ### Questions to Answer
 
 - What exactly constitutes an alert in the available files?
+An alert is a bank account application that was flagged as sufficiently suspicious by the upstream FiFAR Alert Model and therefore selected for fraud review.
+
 - How many alerts are available?
+The FiFAR alert population contains 30,622 alerts.
+
 - What proportion of alerts are truly fraudulent?
+12.13% of the alerts are fraudulent: 3,714 fraudulent cases out of 30,622 alerts.
+
 - Which information is available to the ML model?
+The model can use the alert features and the upstream model_score, since both are available when the alert reaches the FraudOps review stage. Information generated after analyst assignment must not be used as predictive input.
+
 - Which information is available about each analyst?
+Historical analyst assignments and decisions can be used to learn analyst behaviour. Analyst capacity is also available as an operational constraint. Synthetic generation parameters and future expert predictions are considered oracle information and must not be exposed to the routing policy.
+
 - How are analyst predictions represented?
+expert_predictions.parquet contains one row per alert and one column per synthetic analyst. Each value represents the decision that a specific analyst would make for that alert.
+
 - How are analyst capacities represented?
+Analyst capacities are provided in capacity.csv. For each batch, the file specifies the maximum number of alerts that each analyst is allowed to review.
+
 - How should train, validation and test data be separated?
+The provided FiFAR testbed uses months 3–6 for training and month 7 as the final future test period. A validation strategy within months 3–6 still needs to be defined before modelling.
+
 
 ### Exit Criteria
 

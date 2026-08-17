@@ -27,3 +27,7 @@ __pycache__/
 # Build artifacts
 build/
 dist/
+
+# Data
+data/raw/
+data/processed/
