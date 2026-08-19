@@ -81,8 +81,7 @@ expert_predictions.parquet contains one row per alert and one column per synthet
 Analyst capacities are provided in capacity.csv. For each batch, the file specifies the maximum number of alerts that each analyst is allowed to review.
 
 - How should train, validation and test data be separated?
-The provided FiFAR testbed uses months 3–6 for training and month 7 as the final future test period. A validation strategy within months 3–6 still needs to be defined before modelling.
-
+Training uses months 3–5, validation uses month 6 and the final test set uses month 7, preserving the temporal ordering of the FiFAR benchmark.
 
 ### Exit Criteria
 
@@ -98,19 +97,46 @@ Build a reliable AI-only fraud alert reviewer that serves as the main baseline.
 
 ### Tasks
 
-- [ ] Define preprocessing pipeline.
-- [ ] Train Logistic Regression baseline.
-- [ ] Train one main tree-based model.
-- [ ] Handle class imbalance appropriately.
-- [ ] Select evaluation metrics.
-- [ ] Evaluate Precision, Recall, F1 and PR-AUC.
-- [ ] Compute confusion matrix.
-- [ ] Implement decision-cost evaluation.
-- [ ] Select the final AI baseline.
+- [x] Define preprocessing pipeline.
+- [x] Train Logistic Regression baseline.
+- [x] Train one main tree-based model.
+- [x] Handle class imbalance appropriately.
+- [x] Select evaluation metrics.
+- [x] Evaluate Precision, Recall, F1 and PR-AUC.
+- [x] Compute confusion matrix.
+- [x] Implement decision-cost evaluation.
+- [x] Select the final AI baseline.
 
 ### Exit Criteria
 
 A reproducible model can independently review fraud alerts and produce fraud probabilities.
+
+### Phase 2 Outcome
+
+The final AI decision maker is a standard LightGBM classifier selected exclusively using the validation period.
+
+Final configuration:
+
+- Training period: months 3–5
+- Validation period: month 6
+- Final test period: month 7
+- `num_leaves = 31`
+- `min_child_samples = 50`
+- `learning_rate = 0.03`
+- Best boosting iteration: 141
+- Validation-selected decision threshold: approximately 0.0605
+
+The model achieved the lowest validation decision cost among the evaluated AI baselines.
+
+On the future test period, LightGBM achieved:
+
+- PR-AUC: 0.3336
+- ROC-AUC: 0.6979
+- Recall: 0.9015
+- False Positive Rate: 0.7197
+- Average decision cost: 0.05018
+
+Full Rejection achieved a lower test decision cost of 0.04791. This result is retained rather than optimised away and provides a challenging baseline for the subsequent Human-AI collaboration experiments.
 
 ---
 

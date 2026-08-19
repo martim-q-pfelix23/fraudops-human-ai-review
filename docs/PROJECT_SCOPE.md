@@ -23,24 +23,24 @@ Given a set of bank account applications previously flagged as suspicious, devel
 
 The objective is to minimize the total cost of fraud decisions while respecting limited analyst capacity.
 
-For an alert \(x_i\), the decision policy selects:
+For an alert $x_i$, the decision policy selects:
 
-\[
-d(x_i) \in \{M, E_1, E_2, \dots, E_K\}
-\]
+
+$d(x_i) \in \{M, E_1, E_2, \dots, E_K\}$
+
 
 where:
 
-- \(M\) represents the ML model;
-- \(E_j\) represents fraud analyst \(j\).
+- $M$ represents the ML model;
+- $E_j$ represents fraud analyst $j$.
 
 Each analyst has limited capacity:
 
-\[
-\sum_i \mathbb{1}[d(x_i)=E_j] \leq C_j
-\]
 
-where \(C_j\) is the capacity of analyst \(j\).
+$\sum_i \mathbb{1}[d(x_i)=E_j] \leq C_j$
+
+
+where $C_j$ is the capacity of analyst $j$.
 
 ---
 
@@ -86,13 +86,17 @@ Study the trade-off between available human review capacity and fraud decision q
 - Prepare reproducible train, validation and test data pipelines.
 - Prevent data leakage.
 
+- Training: months 3–5
+- Validation: month 6
+- Final test: month 7
+
 ### 2. AI Fraud Model
 
 Develop an ML model that estimates:
 
-\[
-P(Y=\text{fraud} \mid X, \text{alert})
-\]
+
+$P(Y=\text{fraud} \mid X, \text{alert})$
+
 
 Required models:
 
@@ -107,6 +111,8 @@ Evaluation will consider metrics suitable for imbalanced classification, includi
 - PR-AUC;
 - confusion matrix;
 - decision cost.
+
+Model selection and decision-threshold tuning will be performed using the validation period only. The final test period will be reserved for temporal out-of-sample evaluation.
 
 ### 3. Human-AI Baselines
 
@@ -130,11 +136,11 @@ Enforce analyst capacity constraints during alert allocation.
 
 Evaluate multiple human-capacity scenarios to study the relationship:
 
-\[
+$
 \text{Human Review Capacity}
 \leftrightarrow
 \text{Decision Quality / Cost}
-\]
+$
 
 ### 6. Evaluation
 
