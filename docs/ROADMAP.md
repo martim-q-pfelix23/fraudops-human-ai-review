@@ -377,6 +377,15 @@ FraudOps is complete, reproducible and portfolio-ready.
 
 Only attempt these after the v1.0 core is complete.
 
+## Multi-Team Evaluation
+
+Extend FraudOps beyond the current FiFAR Team 1 experimental setting.
+
+- evaluate the routing framework across additional FiFAR analyst teams;
+- compare analyst specialisation and capacity effects across teams;
+- study whether the conclusions generalise across different team compositions;
+- add team selection to the FraudOps dashboard.
+
 ## Fairness Analysis
 
 Study whether Human-AI routing affects disparities between demographic groups.
