@@ -170,12 +170,12 @@ Use differences between analysts to intelligently assign deferred alerts.
 
 ### Tasks
 
-- [ ] Analyse individual analyst performance.
-- [ ] Identify differences in analyst behaviour.
-- [ ] Define a simple analyst-selection baseline.
-- [ ] Develop a smarter analyst-routing strategy.
-- [ ] Compare smart routing against random analyst assignment.
-- [ ] Evaluate analyst specialisation/complementarity.
+- [x] Analyse individual analyst performance.
+- [x] Identify differences in analyst behaviour.
+- [x] Define a simple analyst-selection baseline.
+- [x] Develop a smarter analyst-routing strategy.
+- [x] Compare smart routing against random analyst assignment.
+- [x] Evaluate analyst specialisation/complementarity.
 
 ### Exit Criteria
 
