@@ -43,7 +43,9 @@ The repository includes frozen final-test artifacts, so the dashboard can be run
 
 ![FraudOps operations overview](docs/assets/dashboard-overview.png)
 
-![FraudOps strategy comparison summary](docs/assets/dashboard-strategy-summary.png)
+![FraudOps Analyst overview](docs/assets/dashboard-analyst.png)
+
+![FraudOps 75% overview](docs/assets/dashboard-75.png)
 
 The dashboard provides:
 
@@ -77,9 +79,8 @@ flowchart LR
 
 The operational objective uses the FiFAR asymmetric cost function:
 
-\[
-C = 0.057\,FP + 1.0\,FN
-\]
+
+$C = 0.057\,FP + 1.0\,FN$
 
 False negatives are therefore much more expensive than false positives.
 
