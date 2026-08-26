@@ -233,21 +233,67 @@ Answer the project research questions with controlled experiments.
 
 Does Human-AI collaboration improve fraud alert review compared with AI alone?
 
+**Yes.**
+
+AI Only achieved an average test decision cost of **0.05018**.
+
+Random Deferral reduced the average cost to approximately **0.03905**, representing a reduction of approximately **22.2%** relative to AI Only.
+
+Uncertainty Deferral further reduced cost to approximately **0.03786**, corresponding to a reduction of approximately **24.6%** relative to AI Only.
+
+These results show that human participation provides substantial operational value under the FiFAR asymmetric decision-cost function. Uncertainty-based case selection provides an additional but smaller benefit beyond random human deferral.
+
+---
+
 #### RQ2
 
 Does selecting the appropriate fraud analyst improve performance?
+
+**Yes.**
+
+With the human-review set held fixed, Uncertainty Deferral with random analyst assignment achieved an average decision cost of approximately **0.03786**.
+
+The Smart Analyst Router reduced this to **0.03247**, an improvement of approximately **14.2%** relative to random analyst assignment under the same deferral policy.
+
+The result demonstrates that analyst identity matters and that case-specific analyst routing provides additional value beyond simply introducing human review.
+
+---
 
 #### RQ3
 
 How does limited analyst capacity affect decision quality and cost?
 
+Human capacity has a clear impact on the operational performance of FraudOps.
+
+Average decision cost decreased monotonically as human-review capacity increased:
+
+- AI Only: **0.05018**
+- 10% capacity: **0.04791**
+- 25% capacity: **0.04386**
+- 50% capacity: **0.03861**
+- 75% capacity: **0.03538**
+- 100% capacity: **0.03373**
+
+The full reference-capacity scenario therefore reduced decision cost by approximately **32.8%** relative to AI Only.
+
+However, additional human capacity does not improve all classification metrics monotonically. Higher levels of human review substantially reduce false positive rates but can also reduce fraud recall because analysts introduce their own false-negative errors.
+
+The unconstrained Smart Analyst Router achieved a lower cost (**0.03247**) than Capacity-Aware FraudOps at 100% reference capacity (**0.03373**), despite both reviewing approximately the same number of alerts.
+
+This difference reflects analyst-specific capacity constraints. The distribution of analyst demand changed between validation and test, meaning that total human capacity alone is insufficient: performance also depends on whether capacity is available among the analysts preferred for the current alert population.
+
+Overall, limited capacity creates two operational costs:
+
+1. fewer alerts can receive human review;
+2. capacity distribution may prevent alerts from reaching their preferred analyst.
+
 ### Outputs
 
-- [ ] Final results table.
-- [ ] Capacity-performance analysis.
-- [ ] Decision-cost analysis.
-- [ ] Analyst workload analysis.
-- [ ] Clear answers to RQ1, RQ2 and RQ3.
+- [x] Final results table.
+- [x] Capacity-performance analysis.
+- [x] Decision-cost analysis.
+- [x] Analyst workload analysis.
+- [x] Clear answers to RQ1, RQ2 and RQ3.
 
 ### Exit Criteria
 
