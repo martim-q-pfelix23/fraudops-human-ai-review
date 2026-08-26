@@ -336,10 +336,10 @@ Compare:
 
 ### Tasks
 
-- [ ] Build dashboard.
-- [ ] Connect dashboard to final experiment outputs.
-- [ ] Add clear plots and KPI summaries.
-- [ ] Ensure the application runs locally from a clean environment.
+- [x] Build dashboard.
+- [x] Connect dashboard to final experiment outputs.
+- [x] Add clear plots and KPI summaries.
+- [x] Ensure the application runs locally from a clean environment.
 
 ### Exit Criteria
 
