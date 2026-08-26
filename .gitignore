@@ -30,4 +30,10 @@ dist/
 
 # Data
 data/raw/
-data/processed/
+
+# Ignore derived data by default
+data/processed/*
+
+# Keep frozen dashboard artifacts required to run the app
+!data/processed/dashboard/
+!data/processed/dashboard/**

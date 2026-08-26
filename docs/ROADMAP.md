@@ -355,8 +355,8 @@ Prepare FraudOps for GitHub, CV and technical interviews.
 
 ### Tasks
 
-- [ ] Add essential automated tests.
-- [ ] Run code quality checks.
+- [x] Add essential automated tests.
+- [x] Run code quality checks.
 - [ ] Remove unnecessary experimental files.
 - [ ] Finalise project structure.
 - [ ] Write professional README.
