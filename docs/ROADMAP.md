@@ -148,16 +148,17 @@ Measure whether simple human deferral improves over AI-only decisions.
 
 ### Tasks
 
-- [ ] Implement AI Only policy.
-- [ ] Implement Random Deferral.
-- [ ] Implement Uncertainty-Based Deferral.
-- [ ] Define a common evaluation interface for decision policies.
-- [ ] Compare Human-AI baselines against AI Only.
-- [ ] Analyse when human review helps and when it hurts.
+- [x] Implement AI Only policy.
+- [x] Implement Random Deferral.
+- [x] Implement Uncertainty-Based Deferral.
+- [x] Define a common evaluation interface for decision policies.
+- [x] Compare Human-AI baselines against AI Only.
+- [x] Analyse when human review helps and when it hurts.
 
 ### Exit Criteria
 
 We know whether simple deferral provides measurable value.
+Simple Human-AI deferral policies are reproducibly evaluated under a common interface, and the conditions under which human review improves or worsens AI decisions are understood.
 
 ---
 
