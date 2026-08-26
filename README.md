@@ -41,11 +41,23 @@ At lower capacity levels, average test decision cost changes monotonically:
 
 The repository includes frozen final-test artifacts, so the dashboard can be run **without downloading FiFAR or rerunning the notebooks**.
 
-![FraudOps operations overview](docs/assets/dashboard-overview.png)
+### Operations Overview
 
-![FraudOps Analyst overview](docs/assets/dashboard-analyst.png)
+<p align="center">
+  <img src="docs/assets/Dashboard-Overview.png" alt="FraudOps operations overview" width="100%">
+</p>
 
-![FraudOps 75% overview](docs/assets/dashboard-75.png)
+### Analyst Workload
+
+<p align="center">
+  <img src="docs/assets/Dashboard-Analyst.png" alt="FraudOps analyst workload dashboard" width="100%">
+</p>
+
+### Capacity Scenario
+
+<p align="center">
+  <img src="docs/assets/Dashboard-75.png" alt="FraudOps dashboard at 75 percent human capacity" width="100%">
+</p>
 
 The dashboard provides:
 
