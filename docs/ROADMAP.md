@@ -191,12 +191,12 @@ Introduce realistic human review constraints.
 
 ### Tasks
 
-- [ ] Represent analyst capacities in the allocation system.
-- [ ] Prevent assignments beyond analyst capacity.
-- [ ] Define fallback behaviour when the preferred analyst is unavailable.
-- [ ] Evaluate multiple capacity scenarios.
-- [ ] Measure analyst utilisation.
-- [ ] Measure decision performance and cost under each scenario.
+- [x] Represent analyst capacities in the allocation system.
+- [x] Prevent assignments beyond analyst capacity.
+- [x] Define fallback behaviour when the preferred analyst is unavailable.
+- [x] Evaluate multiple capacity scenarios.
+- [x] Measure analyst utilisation.
+- [x] Measure decision performance and cost under each scenario.
 
 Possible capacity scenarios:
 
