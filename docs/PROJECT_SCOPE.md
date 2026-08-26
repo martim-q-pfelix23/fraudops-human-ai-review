@@ -194,6 +194,10 @@ These exclusions are intentional to keep the project focused and achievable.
 
 Stretch goals will only be attempted after the core project is complete.
 
+### Multi-Team Evaluation
+
+Extend FraudOps beyond the current FiFAR Team 1 setting by evaluating additional analyst teams, comparing workload/routing behaviour across team compositions, and adding team selection to the dashboard.
+
 ### Fairness Analysis
 
 Investigate whether Human-AI routing affects performance disparities between demographic groups, particularly the age-related bias represented in FiFAR.
@@ -214,18 +218,18 @@ Cloud deployment is intended as a practical introduction to containerised cloud 
 
 FraudOps v1.0 is considered complete when the project contains:
 
-- [ ] reproducible FiFAR data pipeline;
-- [ ] focused exploratory data analysis;
-- [ ] AI fraud classification model;
-- [ ] AI-only baseline;
-- [ ] Random Deferral baseline;
-- [ ] Uncertainty Deferral baseline;
-- [ ] smart analyst routing;
-- [ ] analyst capacity constraints;
-- [ ] experimental comparison of Human-AI strategies;
-- [ ] answers to RQ1, RQ2 and RQ3;
-- [ ] functional FraudOps dashboard;
-- [ ] essential automated tests;
-- [ ] professional project documentation and README.
+- [x] reproducible FiFAR data pipeline;
+- [x] focused exploratory data analysis;
+- [x] AI fraud classification model;
+- [x] AI-only baseline;
+- [x] Random Deferral baseline;
+- [x] Uncertainty Deferral baseline;
+- [x] smart analyst routing;
+- [x] analyst capacity constraints;
+- [x] experimental comparison of Human-AI strategies;
+- [x] answers to RQ1, RQ2 and RQ3;
+- [x] functional FraudOps dashboard;
+- [x] essential automated tests;
+- [x] professional project documentation and README.
 
 Stretch goals are not required for FraudOps v1.0 to be considered complete.

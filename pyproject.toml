@@ -1,6 +1,6 @@
 [project]
 name = "fraudops"
-version = "0.1.0"
+version = "1.0.0"
 description = "Capacity-aware human-AI fraud alert review system built on the FiFAR dataset."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -8,7 +8,6 @@ dependencies = [
     "lightgbm>=4.7.0",
     "pandas>=3.0.5",
     "pyarrow>=25.0.1",
-    "pyyaml>=6.0.3",
     "scikit-learn>=1.9.0",
     "streamlit>=1.62.0",
 ]

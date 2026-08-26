@@ -357,14 +357,14 @@ Prepare FraudOps for GitHub, CV and technical interviews.
 
 - [x] Add essential automated tests.
 - [x] Run code quality checks.
-- [ ] Remove unnecessary experimental files.
-- [ ] Finalise project structure.
-- [ ] Write professional README.
-- [ ] Document methodology and architecture.
-- [ ] Document limitations.
-- [ ] Add final results.
-- [ ] Add screenshots of the dashboard.
-- [ ] Verify clean installation from repository.
+- [x] Remove unnecessary experimental files.
+- [x] Finalise project structure.
+- [x] Write professional README.
+- [x] Document methodology and architecture.
+- [x] Document limitations.
+- [x] Add final results.
+- [x] Add screenshots of the dashboard.
+- [x] Verify clean installation from repository.
 - [ ] Tag `v1.0.0`.
 
 ### Exit Criteria

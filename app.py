@@ -76,6 +76,8 @@ selected_scenario = st.sidebar.selectbox(
     index=0,
 )
 
+st.sidebar.caption("Evaluation team: FiFAR Team 1 · 10 analysts")
+
 scenario_data = decisions.loc[decisions["scenario"] == selected_scenario].copy()
 
 
@@ -177,6 +179,8 @@ row_2[3].metric(
 # --------------------------------------------------
 
 st.header("Analyst Workload")
+
+st.caption("Workload for the 10 synthetic fraud analysts in FiFAR Team 1.")
 
 scenario_capacities = analyst_capacities.loc[
     analyst_capacities["scenario"] == selected_scenario
