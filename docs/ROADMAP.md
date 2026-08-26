@@ -365,7 +365,7 @@ Prepare FraudOps for GitHub, CV and technical interviews.
 - [x] Add final results.
 - [x] Add screenshots of the dashboard.
 - [x] Verify clean installation from repository.
-- [ ] Tag `v1.0.0`.
+- [x] Tag `v1.0.0`.
 
 ### Exit Criteria
 
