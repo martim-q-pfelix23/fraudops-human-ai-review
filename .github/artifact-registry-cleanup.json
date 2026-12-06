@@ -1,0 +1,24 @@
+[
+  {
+    "name": "delete-old-versions",
+    "action": {
+      "type": "Delete"
+    },
+    "condition": {
+      "tagState": "any",
+      "olderThan": "2d"
+    }
+  },
+  {
+    "name": "keep-deployed",
+    "action": {
+      "type": "Keep"
+    },
+    "condition": {
+      "tagState": "tagged",
+      "tagPrefixes": [
+        "deployed"
+      ]
+    }
+  }
+]
