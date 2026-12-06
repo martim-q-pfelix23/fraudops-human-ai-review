@@ -1,8 +1,12 @@
-# FraudOps — Roadmap
+# FraudOps: Roadmap
 
 ## Timeline
 
-**Project window:** 17 August 2026 → 14 September 2026
+**Original v1.0 planning window:** 17 August 2026 to 14 September 2026
+
+**v2.0 engineering status:** documentation and release validation in progress as of 6 December 2026.
+
+Phases 0–8 record the original scientific and local demonstration milestone. Their dates are planning dates, not a reconstruction of actual completion dates. Phases 9–15 record the subsequent engineering extension. Completed items describe implemented work or previously reported validation; they do not imply that tests or experiments have been rerun for this document. The v2.0 release has not yet been published.
 
 Expected working rhythm:
 
@@ -347,7 +351,7 @@ A user can run the application and understand the FraudOps system without inspec
 
 ---
 
-# Phase 8 — Project Finalisation
+# Phase 8 — v1.0 Project Finalisation
 
 ## Goal
 
@@ -369,13 +373,182 @@ Prepare FraudOps for GitHub, CV and technical interviews.
 
 ### Exit Criteria
 
-FraudOps is complete, reproducible and portfolio-ready.
+The v1.0 scientific and local demonstration milestone is complete, subject to the documented reproducibility and evaluation limitations.
 
 ---
 
-# Stretch Goals
+---
 
-Only attempt these after the v1.0 core is complete.
+# Phase 9 — Reproducible Container Runtime
+
+## Goal
+
+Package the application in a reproducible Linux environment while preserving the original experimental outputs.
+
+### Tasks
+
+- [x] Define a locked Python 3.12 environment using uv.
+- [x] Package the `fraudops` modules and runtime dependencies.
+- [x] Containerise the dashboard with Docker and install the Linux OpenMP runtime required by LightGBM.
+- [x] Use build caching and a non-root runtime user.
+- [x] Exclude development environments, notebooks and raw datasets from the Docker build context.
+- [x] Configure application health checks.
+- [x] Validate local container execution on ARM64.
+
+### Exit Criteria
+
+The dashboard runs from a reproducible container image without training models or requiring the raw FiFAR dataset at runtime.
+
+---
+
+# Phase 10 — API and Service Separation
+
+## Goal
+
+Separate the analytical backend from the presentation layer without changing the experimental evaluation.
+
+### Tasks
+
+- [x] Extract dashboard calculations into `src/fraudops/dashboard.py`.
+- [x] Implement the read-only FastAPI application in `api.py`.
+- [x] Define six application endpoints, Pydantic response models and valid capacity values.
+- [x] Update Streamlit to obtain metrics through HTTP rather than reading the frozen artifacts directly.
+- [x] Implement separate backend and frontend Docker build targets with a common base.
+- [x] Configure Docker Compose service discovery and health-based startup ordering.
+- [x] Publish only the frontend port on the local loopback interface.
+- [x] Add 18 API tests to the original 10 automated tests.
+- [x] Validate the local frontend-to-backend connection and selected scenario metrics.
+
+### Exit Criteria
+
+The two services run independently and communicate through a documented API. Only the backend needs the four frozen dashboard artifacts. The API does not perform live model inference or rerun the allocation policy.
+
+See [Architecture](ARCHITECTURE.md) and [API](API.md).
+
+---
+
+# Phase 11 — Continuous Integration
+
+## Goal
+
+Detect Python and container integration failures before changes are merged into `main`.
+
+### Tasks
+
+- [x] Configure GitHub Actions for pushes and pull requests targeting `main`, plus manual dispatch.
+- [x] Install the locked Python environment on Linux AMD64 runners.
+- [x] Run Ruff linting, formatting checks and pytest.
+- [x] Validate Docker Compose, build both targets and start both services.
+- [x] Check frontend health, backend communication and the expected 50% capacity overview counts.
+- [x] Collect container logs on failure and stop services after integration checks.
+- [x] Configure required quality and integration checks for the protected `main` branch.
+
+### Exit Criteria
+
+Python quality and Docker integration checks run automatically before merge. The checks cover the frozen-result application contract, not production load or model generalisation.
+
+---
+
+# Phase 12 — Google Cloud Deployment and Access Control
+
+## Goal
+
+Publish the application as a low-traffic portfolio demonstration with separate service identities and authenticated backend invocation.
+
+### Tasks
+
+- [x] Configure Google Cloud and an Artifact Registry Docker repository in `europe-west1`.
+- [x] Build and publish Linux AMD64 container images.
+- [x] Deploy separate frontend and backend Cloud Run services.
+- [x] Configure dedicated runtime service accounts.
+- [x] Allow public frontend invocation while protecting backend invocation through IAM.
+- [x] Implement Google ID token authentication for server-side frontend requests.
+- [x] Preserve unauthenticated service communication in the local Compose environment.
+- [x] Verify rejection of anonymous backend requests and successful authenticated requests.
+- [x] Verify access to the public dashboard in a browser.
+
+### Exit Criteria
+
+The public frontend presents the same frozen experimental results through an IAM-protected backend. The backend is not network-isolated, and the dashboard does not implement individual user authentication.
+
+The original Azure stretch goal was implemented using Google Cloud instead. See [Deployment](DEPLOYMENT.md) and [Security](SECURITY.md).
+
+---
+
+# Phase 13 — Continuous Deployment
+
+## Goal
+
+Automate application publication after successful quality and integration checks without long-lived Google Cloud service-account keys.
+
+### Tasks
+
+- [x] Create a dedicated deployment service account with scoped permissions.
+- [x] Configure GitHub OIDC and Google Cloud Workload Identity Federation with repository, branch, workflow and event restrictions.
+- [x] Add a deployment job to `.github/workflows/ci.yaml` for eligible `main` pushes and manual dispatch.
+- [x] Build and verify AMD64 images, publish commit-tagged versions and update existing Cloud Run services.
+- [x] Move the `deployed` tags to the respective updated images.
+- [x] Validate frontend health, anonymous backend rejection, authenticated backend health and scenario metrics after deployment.
+- [x] Resolve the deployment tag replacement permission error using a repository-scoped custom role.
+- [x] Complete a successful deployment after retrying the failed job.
+- [x] Implement deployment skipping for outdated workflow runs and changes limited to the README, docs, cleanup policy or workflow configuration.
+
+### Exit Criteria
+
+Eligible application changes can be deployed automatically after CI succeeds. Documentation-only changes do not require new image publication. Infrastructure provisioning, cross-service atomicity, automatic rollback and reconciliation against the last successful deployment remain outside the implemented pipeline.
+
+---
+
+# Phase 14 — Observability and Resource Management
+
+## Goal
+
+Make the demonstration diagnosable and reduce unnecessary resource consumption.
+
+### Tasks
+
+- [x] Use Cloud Logging and Cloud Monitoring for service logs and platform metrics.
+- [x] Configure HTTP startup and liveness probes for both Cloud Run services.
+- [x] Configure request-based billing, zero minimum instances and a maximum instance setting of one per service.
+- [x] Configure a EUR 1 monthly budget alert.
+- [x] Record a five-request latency sample (mean approximately 159.7 ms), without treating it as a load test.
+- [x] Remove obsolete registry versions manually, leaving the two current deployed image digests.
+- [x] Version and apply a one-day Artifact Registry cleanup policy in dry-run mode, with a keep rule for `deployed` tag prefixes.
+
+
+### Exit Criteria
+
+Service health, logging and resource settings are documented and previously validated where applicable. Registry usage and billing are reviewed, and the cleanup policy is validated before automatic deletion is enabled.
+
+The last recorded repository size was 775.084 MB immediately after manual cleanup on 6 December 2026. The post-cleanup size and ongoing zero-cost hosting have not been established. A budget alert is not a hard spending cap.
+
+---
+
+# Phase 15 — v2.0 Documentation and Release
+
+## Goal
+
+Publish an accurate engineering release that preserves the scientific milestone and explains the application and operational boundaries.
+
+### Tasks
+
+- [x] Complete and review `ARCHITECTURE.md`, `API.md`, `DEPLOYMENT.md` and `SECURITY.md`.
+- [x] Review `LIMITATIONS.md`, `PROJECT_SCOPE.md`, `METHODOLOGY.md` and this roadmap for consistency.
+- [x] Update `RELEASE_CHECKLIST.md` and the root README, including the public demonstration link and documentation index.
+- [x] Review repository hygiene, ignored local files and project version metadata; retain API v1 unless its contract requires a new version.
+- [x] Verify the final Python and Docker integration checks and the protected-branch merge process.
+- [x] Verify the deployed services and public dashboard, and confirm the operational checks in Phase 14.
+- [x] Publish the intended `v2.0.0` tag and release notes after the release checklist is satisfied.
+
+### Exit Criteria
+
+The documentation matches the implemented system, the release checks pass, and the release is tagged and published. 
+
+---
+
+# Remaining Stretch Goals
+
+These are optional extensions, not requirements for completing v2.0.
 
 ## Multi-Team Evaluation
 
@@ -394,15 +567,20 @@ Study whether Human-AI routing affects disparities between demographic groups.
 
 Implement a more advanced Learning-to-Defer method and compare it with the project strategy.
 
-## Cloud Deployment
+## Optional Engineering Improvements
 
-- containerise FraudOps with Docker;
-- deploy the dashboard to Microsoft Azure;
-- document the deployment process.
+- Add automated tests for the Google authentication path and browser-level smoke checks.
+- Add deployment reconciliation and rollback procedures with automated verification.
+- Separate runtime dependencies by service, publish selectively and reduce image sizes if measurements justify the work.
+- Evaluate infrastructure-as-code, dependency and image security scanning, and additional monitoring against the project's cost and maintenance constraints.
+
+These improvements are not implemented or required for the portfolio demonstration. Live inference, live bank data and a real analyst queue remain outside the current project scope.
 
 ---
 
 # Definition of Success
+
+## Scientific milestone (v1.0)
 
 The project is successful if it produces a defensible answer to:
 
@@ -410,4 +588,10 @@ The project is successful if it produces a defensible answer to:
 
 The objective is not to implement every possible Learning-to-Defer method.
 
-The objective is to build, evaluate and demonstrate a coherent Human-AI fraud decision system.
+The objective is to build, evaluate and demonstrate a coherent Human-AI fraud decision system within the limitations of the FiFAR experimental setting.
+
+## Engineering milestone (v2.0)
+
+The engineering extension is successful when the frozen experimental results are accessible through a documented, independently packaged frontend and backend, with reproducible local execution, tested integration, authenticated cloud service communication and a validated release process.
+
+Engineering success does not imply improved experimental performance, real-time fraud detection, production banking readiness or guaranteed zero-cost hosting. See [Project Scope](PROJECT_SCOPE.md), [Methodology](METHODOLOGY.md) and [Limitations](LIMITATIONS.md).

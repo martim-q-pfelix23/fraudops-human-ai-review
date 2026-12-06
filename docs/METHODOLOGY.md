@@ -1,5 +1,7 @@
 # FraudOps Methodology
 
+This document describes the scientific experiment established in v1.0. The v2.0 engineering extension serves the exported evaluation results through a REST API and a dashboard; it does not introduce a new training or evaluation protocol.
+
 ## 1. Problem Definition
 
 FraudOps treats fraud alert review as a joint **decision and resource-allocation** problem. For every alert, the system must decide whether to retain the AI decision or route the alert to a human analyst. When human review is selected, the system must also determine which analyst should receive the case under analyst-specific capacity constraints.
@@ -10,7 +12,7 @@ The operational loss is the asymmetric FiFAR decision cost:
 C = 0.057\,FP + 1.0\,FN
 \]
 
-where false negatives are substantially more expensive than false positives.
+where false negatives are substantially more expensive than false positives. These are experimental cost units, not currency or estimated financial losses. Average decision cost is total decision cost divided by the number of evaluated alerts.
 
 ## 2. Dataset and Experimental Unit
 
@@ -27,6 +29,8 @@ To avoid using contemporaneous validation data for model fitting, the alert popu
 - month 7: final evaluation — 4,457 alerts.
 
 Model selection, threshold selection, deferral design, analyst-routing development, and the reference capacity distribution are based on training/validation data. Human-AI test outcomes are evaluated on month 7.
+
+The AI-only month-7 result was inspected during early baseline development, before the Human-AI system was fully finalised. Month 7 is therefore the final temporal evaluation period, but it should not be described as a strictly untouched holdout. See [Limitations](LIMITATIONS.md) for the distinction between this early inspection and the development of the final Human-AI policies.
 
 ## 4. Leakage Policy
 
@@ -86,9 +90,9 @@ A fixed human-review budget is selected uniformly at random and each deferred al
 
 The review budget is fixed at `10 / 11` of alerts, consistent with the project reference setting. Alerts with the smallest absolute distance from the frozen AI threshold are prioritised for human review:
 
-\[
-u_i = |\hat p_i - t_{AI}|
-\]
+
+$u_i = |\hat p_i - t_{AI}|$
+
 
 Analyst selection remains random, isolating the value of choosing which alerts to review.
 
@@ -106,9 +110,9 @@ Each analyst model is trained only on historical alerts actually assigned to tha
 
 For a deferred alert, the router predicts the expected decision cost for every Team 1 analyst and selects:
 
-\[
-E^*(x) = \arg\min_j \widehat{C}(x,E_j)
-\]
+
+$E^*(x) = \arg\min_j \widehat{C}(x,E_j)$
+
 
 This strategy is evaluated against random analyst assignment while holding the deferred alert set fixed.
 
@@ -118,12 +122,12 @@ The unconstrained validation Smart Router assignment distribution defines the **
 
 This is a project-designed scarcity experiment, not the complete set of official FiFAR benchmark capacity scenarios.
 
-Allocation occurs in two stages:
+Alerts selected for human review are ordered by AI uncertainty. Allocation then occurs in two stages:
 
-1. alerts selected for human review are ordered by AI uncertainty;
-2. preferred analyst assignments are reserved first;
-3. genuine overflow cases are assigned to the next-lowest predicted-cost analyst with remaining capacity;
-4. alerts outside the available human-review budget retain the AI decision.
+1. Reserve preferred analyst assignments where capacity permits.
+2. Assign genuine overflow cases to the next-lowest predicted-cost analyst with remaining capacity.
+
+Alerts outside the available human-review budget retain the AI decision. This is a greedy allocation heuristic, not a global assignment optimiser.
 
 The two-stage reservation is important: it prevents early fallback assignments from consuming slots required by later cases whose preferred analyst has not yet been processed.
 
@@ -154,3 +158,33 @@ The primary comparison metric is average asymmetric decision cost. Recall and fa
 | Capacity-Aware FraudOps (100%) | 0.8748 | 0.2872 | 0.03373 |
 
 The unconstrained Smart Router produces the lowest final test cost. The small gap between unconstrained routing and 100% capacity-aware routing is caused by a change in analyst demand between validation and test, demonstrating that **capacity mix matters, not just total staffing**.
+
+## 11. Capacity Scarcity Results
+
+The following table reports the final month-7 results from `data/processed/dashboard/capacity_results.csv`. Capacity percentages refer to the reference human-review budget, not the percentage of all alerts reviewed by humans. The AI-only row is the zero-human-review reference.
+
+| Scenario | Human reviews | Human-review rate | Recall | FPR | Average cost | Cost reduction vs AI Only |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI Only | 0 | 0.00% | 0.9015 | 0.7197 | 0.05018 | 0.00% |
+| 10% | 405 | 9.09% | 0.9044 | 0.6815 | 0.04791 | 4.54% |
+| 25% | 1,013 | 22.73% | 0.9142 | 0.6297 | 0.04386 | 12.61% |
+| 50% | 2,026 | 45.46% | 0.9226 | 0.5483 | 0.03861 | 23.07% |
+| 75% | 3,038 | 68.16% | 0.8931 | 0.3825 | 0.03538 | 29.50% |
+| 100% | 4,051 | 90.89% | 0.8748 | 0.2872 | 0.03373 | 32.79% |
+
+Average cost decreases as capacity increases across these observed scenarios. Recall is not monotonic: the 50% capacity scenario has the highest recall among the listed scenarios, while the 100% scenario has the lowest average cost among the capacity-constrained policies. These are descriptive results for Team 1 under the specified cost function, not evidence that these relationships generalise to other teams or datasets.
+
+## 12. Evaluation Artifacts and Application Boundary
+
+The final evaluation notebook, `notebooks/06_final_experimental_evaluation.ipynb`, exports four artifacts to `data/processed/dashboard/`:
+
+| Artifact | Purpose |
+| --- | --- |
+| `final_strategy_results.csv` | Aggregate final-test strategy comparisons |
+| `capacity_results.csv` | Aggregate results for the scarcity scenarios and AI-only reference |
+| `test_decisions.parquet` | Stored case-level decisions and outcomes for scenario analytics |
+| `analyst_capacities.csv` | Analyst-specific capacity values for each scenario |
+
+In v2.0, `src/fraudops/dashboard.py` reads these artifacts and calculates or retrieves the metrics exposed by `api.py`. The Streamlit frontend (`app.py`) consumes the API responses. Selecting a capacity scenario retrieves analytics for previously evaluated decisions; it does not rerun training, inference, deferral or allocation.
+
+The application uses exported experimental results rather than live fraud alerts or a deployed prediction model. Its API, container and cloud infrastructure tests address software behaviour and deployment, not independent scientific validation. Reproducing the scientific experiment requires the dataset and notebook workflow, whereas running the demonstration uses the frozen artifacts. See [Architecture](ARCHITECTURE.md), [API](API.md), and [Limitations](LIMITATIONS.md) for the implementation and its boundaries.
