@@ -96,75 +96,91 @@ $C = 0.057\,FP + 1.0\,FN$
 
 False negatives are therefore much more expensive than false positives.
 
-## Quick Start — Dashboard Only
+## Quick Start — Docker Compose
 
-Requirements:
+The recommended way to run FraudOps is through Docker Compose, which manages both the Streamlit frontend and the FastAPI backend.
 
-- Python 3.12
-- [`uv`](https://docs.astral.sh/uv/)
+### Requirements
 
-Clone the repository and install the locked environment:
+- Docker
+- Docker Compose
 
-```bash
-git clone <YOUR_REPOSITORY_URL>
-cd fraudops-human-ai-review
-uv sync --frozen
-```
-
-Run the application:
+### Build and start
 
 ```bash
-uv run streamlit run app.py
-```
-
-The app reads the versioned artifacts under `data/processed/dashboard/`.
-
-## Docker Quick Start
-
-The FraudOps dashboard can run in a self-contained Linux environment using Docker, without requiring a local Python installation or virtual environment.
-
-### Build the image
-
-```bash
-docker build -t fraudops:1.0 .
-```
-
-### Run the container
-
-```bash
-docker run -d --rm --name fraudops \
-  -p 127.0.0.1:8501:8501 fraudops:1.0
+docker compose up --build -d --wait
 ```
 
 Access the dashboard at http://localhost:8501.
 
-### Monitor the container
+### Monitor services
 
 ```bash
-docker ps
-docker logs fraudops
-docker stats --no-stream fraudops
+docker compose ps
+docker compose logs -f
+docker compose images
 ```
 
-### Stop the container
+### Stop and remove containers
 
 ```bash
-docker stop fraudops
+docker compose down
 ```
 
-### Container design
+### Container architecture
 
-- Python 3.12 with a lightweight Debian-based image.
-- Locked Python dependencies managed with uv.
+- Multi-stage Dockerfile with separate frontend and backend build targets.
+- Shared Python 3.12 environment with locked dependencies managed through uv.
 - BuildKit cache mounts and dependency-layer caching.
-- Development dependencies excluded from the runtime image.
-- Non-root execution following the principle of least privilege.
+- Non-root execution for both services.
 - Automated HTTP health checks.
-- Frozen dashboard artifacts included in the image.
+- Internal Docker networking and DNS-based service discovery.
+- Health-based service startup order.
+- Backend configuration through environment variables.
+- Experimental data artifacts stored exclusively in the backend image.
 
-The container serves precomputed experimental results. Model training and live inference are outside the scope of the current deployment.
+## Local Development
 
-Local container execution has been validated on Apple Silicon (Linux ARM64).
+For development without Docker, install the locked Python environment:
+
+```bash
+uv sync --locked
+```
+
+Start the backend:
+
+```bash
+uv run --locked uvicorn api:app --reload --host 127.0.0.1 --port 8000
+```
+
+In a separate terminal, start the frontend:
+
+```bash
+uv run --locked streamlit run app.py
+```
+
+- Dashboard: http://localhost:8501
+- API documentation: http://127.0.0.1:8000/docs
+- OpenAPI specification: http://127.0.0.1:8000/openapi.json
+
+## REST API
+
+The FastAPI backend exposes operational metrics and precomputed experimental results through versioned REST endpoints.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | API availability |
+| GET | `/api/v1/scenarios` | Available capacity scenarios |
+| GET | `/api/v1/scenarios/{capacity}/overview` | Operational KPIs |
+| GET | `/api/v1/scenarios/{capacity}/analysts` | Analyst workload and performance |
+| GET | `/api/v1/strategies` | Human-AI strategy comparison |
+| GET | `/api/v1/capacity` | Capacity-performance trade-off |
+
+Response schemas and capacity parameters are validated through Pydantic.
+
+The frontend consumes the API through HTTP requests and handles backend connection failures.
+
+The API serves experimental analytics rather than real-time model inference.
 
 ## Reproducing the Experiments
 
@@ -237,6 +253,9 @@ See [Methodology](docs/METHODOLOGY.md) for the full experimental protocol.
 ```text
 fraudops-human-ai-review/
 ├── app.py
+├── api.py
+├── Dockerfile
+├── .dockerignore
 ├── data/
 │   └── processed/
 │       └── dashboard/         # frozen artifacts required by the app
@@ -256,10 +275,12 @@ fraudops-human-ai-review/
 │   └── 06_final_experimental_evaluation.ipynb
 ├── src/
 │   └── fraudops/
+|       ├── dashboard.py
 │       ├── capacity.py
 │       ├── evaluation.py
 │       └── routing.py
 ├── tests/
+│   ├── test_api.py
 │   ├── test_capacity.py
 │   ├── test_dashboard_artifacts.py
 │   ├── test_evaluation.py
@@ -271,12 +292,12 @@ fraudops-human-ai-review/
 ## Quality Checks
 
 ```bash
-uv run pytest -q
-uv run ruff check src tests app.py
-uv run ruff format --check src tests app.py
+uv run --locked python -m pytest -q
+uv run --locked ruff check src tests app.py api.py
+uv run --locked ruff format --check src tests app.py api.py
 ```
 
-The automated tests cover cost-sensitive evaluation, analyst-cost prediction, preferred-analyst selection, capacity rounding, fallback routing, the full-capacity allocation invariant, and the presence of dashboard artifacts.
+The project includes 28 automated tests covering the core experimental logic, API response validation, invalid input handling, analyst capacity constraints and cross-endpoint consistency.
 
 ## Leakage Policy
 
@@ -324,7 +345,7 @@ Post-v1.0 work is deliberately separated from the core project:
 - **Multi-Team Evaluation** — repeat routing/capacity experiments across additional FiFAR teams and add team selection to the dashboard;
 - **Fairness Analysis** — study demographic disparities introduced or mitigated by Human-AI routing;
 - **Advanced Learning to Defer** — compare against a more advanced L2D approach;
-- **Cloud Deployment** — Docker + Microsoft Azure deployment.
+
 
 ## Dataset Attribution
 
@@ -336,4 +357,4 @@ Dataset: https://doi.org/10.6084/m9.figshare.28351172
 
 ## Status
 
-**FraudOps v1.0.0 — core experimental system complete.**
+**FraudOps v2.0 — Containerised frontend/backend architecture operational locally. Continuous integration and cloud deployment pending.**
