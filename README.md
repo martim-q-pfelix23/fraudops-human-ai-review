@@ -119,6 +119,53 @@ uv run streamlit run app.py
 
 The app reads the versioned artifacts under `data/processed/dashboard/`.
 
+## Docker Quick Start
+
+The FraudOps dashboard can run in a self-contained Linux environment using Docker, without requiring a local Python installation or virtual environment.
+
+### Build the image
+
+```bash
+docker build -t fraudops:1.0 .
+```
+
+### Run the container
+
+```bash
+docker run -d --rm --name fraudops \
+  -p 127.0.0.1:8501:8501 fraudops:1.0
+```
+
+Access the dashboard at http://localhost:8501.
+
+### Monitor the container
+
+```bash
+docker ps
+docker logs fraudops
+docker stats --no-stream fraudops
+```
+
+### Stop the container
+
+```bash
+docker stop fraudops
+```
+
+### Container design
+
+- Python 3.12 with a lightweight Debian-based image.
+- Locked Python dependencies managed with uv.
+- BuildKit cache mounts and dependency-layer caching.
+- Development dependencies excluded from the runtime image.
+- Non-root execution following the principle of least privilege.
+- Automated HTTP health checks.
+- Frozen dashboard artifacts included in the image.
+
+The container serves precomputed experimental results. Model training and live inference are outside the scope of the current deployment.
+
+Local container execution has been validated on Apple Silicon (Linux ARM64).
+
 ## Reproducing the Experiments
 
 The raw FiFAR dataset is **not redistributed in this repository**.
