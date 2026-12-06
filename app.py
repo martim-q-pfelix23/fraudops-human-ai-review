@@ -1,5 +1,6 @@
-from pathlib import Path
+import os
 
+import httpx2
 import pandas as pd
 import streamlit as st
 
@@ -7,9 +8,10 @@ import streamlit as st
 # Configuration
 # --------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-
-DATA_DIR = PROJECT_ROOT / "data" / "processed" / "dashboard"
+API_BASE_URL = os.getenv(
+    "API_BASE_URL",
+    "http://127.0.0.1:8000",
+).rstrip("/")
 
 st.set_page_config(
     page_title="FraudOps",
@@ -23,30 +25,24 @@ st.set_page_config(
 # --------------------------------------------------
 
 
-@st.cache_data
-def load_dashboard_data():
-    strategy_results = pd.read_csv(DATA_DIR / "final_strategy_results.csv")
+def api_get(path: str):
+    try:
+        response = httpx2.get(
+            f"{API_BASE_URL}{path}",
+            timeout=10.0,
+        )
 
-    capacity_results = pd.read_csv(DATA_DIR / "capacity_results.csv")
+        response.raise_for_status()
 
-    analyst_capacities = pd.read_csv(DATA_DIR / "analyst_capacities.csv")
+        return response.json()
 
-    decisions = pd.read_parquet(DATA_DIR / "test_decisions.parquet")
+    except (httpx2.HTTPError, ValueError):
+        st.error(
+            "Unable to retrieve data from the FraudOps API. "
+            "Please check that the backend is running."
+        )
 
-    return (
-        strategy_results,
-        capacity_results,
-        analyst_capacities,
-        decisions,
-    )
-
-
-(
-    strategy_results,
-    capacity_results,
-    analyst_capacities,
-    decisions,
-) = load_dashboard_data()
+        st.stop()
 
 
 # --------------------------------------------------
@@ -62,13 +58,9 @@ st.caption("Capacity-aware Human-AI fraud alert review")
 # Scenario Selection
 # --------------------------------------------------
 
-scenario_order = [
-    "100%",
-    "75%",
-    "50%",
-    "25%",
-    "10%",
-]
+scenarios = api_get("/api/v1/scenarios")
+
+scenario_order = [f"{capacity}%" for capacity in scenarios["scenarios"]]
 
 selected_scenario = st.sidebar.selectbox(
     "Human review capacity",
@@ -78,47 +70,25 @@ selected_scenario = st.sidebar.selectbox(
 
 st.sidebar.caption("Evaluation team: FiFAR Team 1 · 10 analysts")
 
-scenario_data = decisions.loc[decisions["scenario"] == selected_scenario].copy()
-
+capacity = selected_scenario.removesuffix("%")
 
 # --------------------------------------------------
 # Operations KPIs
 # --------------------------------------------------
 
-alerts_processed = len(scenario_data)
+overview = api_get(f"/api/v1/scenarios/{capacity}/overview")
 
-human_reviews = int(scenario_data["human_reviewed"].sum())
+alerts_processed = overview["alerts_processed"]
+human_reviews = overview["human_reviews"]
+ai_decisions = overview["ai_decisions"]
+human_review_rate = overview["human_review_rate"]
 
-ai_decisions = alerts_processed - human_reviews
+frauds_detected = overview["frauds_detected"]
+frauds_missed = overview["frauds_missed"]
+false_positives = overview["false_positives"]
 
-frauds_detected = int(
-    (
-        (scenario_data["fraud_bool"] == 1) & (scenario_data["final_prediction"] == 1)
-    ).sum()
-)
-
-frauds_missed = int(
-    (
-        (scenario_data["fraud_bool"] == 1) & (scenario_data["final_prediction"] == 0)
-    ).sum()
-)
-
-false_positives = int(
-    (
-        (scenario_data["fraud_bool"] == 0) & (scenario_data["final_prediction"] == 1)
-    ).sum()
-)
-
-decision_cost = float(scenario_data["decision_cost"].sum())
-
-ai_total_cost = float(
-    capacity_results.loc[
-        capacity_results["scenario"] == "AI Only",
-        "total_cost",
-    ].iloc[0]
-)
-
-cost_change_vs_ai = (decision_cost - ai_total_cost) / ai_total_cost
+decision_cost = overview["decision_cost"]
+cost_change_vs_ai = overview["cost_change_vs_ai"]
 
 
 # --------------------------------------------------
@@ -146,7 +116,7 @@ row_1[2].metric(
 
 row_1[3].metric(
     "Human Review Rate",
-    f"{human_reviews / alerts_processed:.1%}",
+    f"{human_review_rate:.1%}",
 )
 
 row_2 = st.columns(4)
@@ -182,77 +152,7 @@ st.header("Analyst Workload")
 
 st.caption("Workload for the 10 synthetic fraud analysts in FiFAR Team 1.")
 
-scenario_capacities = analyst_capacities.loc[
-    analyst_capacities["scenario"] == selected_scenario
-].copy()
-
-human_data = scenario_data.loc[scenario_data["human_reviewed"]].copy()
-
-human_data["is_fraud"] = (human_data["fraud_bool"] == 1).astype(int)
-
-human_data["fraud_detected"] = (
-    (human_data["fraud_bool"] == 1) & (human_data["final_prediction"] == 1)
-).astype(int)
-
-analyst_workload = (
-    human_data.groupby("assignment")
-    .agg(
-        assigned_alerts=(
-            "case_id",
-            "count",
-        ),
-        average_cost=(
-            "decision_cost",
-            "mean",
-        ),
-        accuracy=(
-            "correct",
-            "mean",
-        ),
-        fraud_cases=(
-            "is_fraud",
-            "sum",
-        ),
-        frauds_detected=(
-            "fraud_detected",
-            "sum",
-        ),
-    )
-    .reset_index()
-    .rename(
-        columns={
-            "assignment": "analyst",
-        }
-    )
-)
-
-analyst_workload = analyst_workload.merge(
-    scenario_capacities[
-        [
-            "analyst",
-            "capacity",
-        ]
-    ],
-    on="analyst",
-    how="left",
-)
-
-analyst_workload["utilisation"] = (
-    analyst_workload["assigned_alerts"] / analyst_workload["capacity"]
-)
-
-analyst_workload["fraud_recall"] = analyst_workload[
-    "frauds_detected"
-] / analyst_workload["fraud_cases"].replace(
-    0,
-    float("nan"),
-)
-
-analyst_workload = analyst_workload.sort_values(
-    "assigned_alerts",
-    ascending=False,
-)
-
+analyst_workload = pd.DataFrame(api_get(f"/api/v1/scenarios/{capacity}/analysts"))
 
 # --------------------------------------------------
 # Analyst Workload Chart
@@ -337,41 +237,19 @@ st.caption(
     "Random and uncertainty deferral results represent the mean across 100 test runs."
 )
 
-strategy_order = [
-    "AI Only",
-    "Random Deferral",
-    "Uncertainty Deferral",
-    "Smart Analyst Routing",
-    "Capacity-Aware FraudOps (100%)",
-]
+strategy_data = api_get("/api/v1/strategies")
 
-strategy_comparison = (
-    strategy_results.set_index("strategy").reindex(strategy_order).reset_index()
-)
+strategy_comparison = pd.DataFrame(strategy_data["strategies"])
 
-
-# --------------------------------------------------
-# Strategy Comparison KPIs
-# --------------------------------------------------
-
-best_strategy_row = strategy_comparison.sort_values("average_cost").iloc[0]
-
-ai_average_cost = float(
-    strategy_comparison.loc[
-        strategy_comparison["strategy"] == "AI Only",
-        "average_cost",
-    ].iloc[0]
-)
-
-best_average_cost = float(best_strategy_row["average_cost"])
-
-relative_improvement = (ai_average_cost - best_average_cost) / ai_average_cost
+best_strategy = strategy_data["best_strategy"]
+best_average_cost = strategy_data["best_average_cost"]
+relative_improvement = strategy_data["relative_improvement"]
 
 comparison_cols = st.columns(3)
 
 comparison_cols[0].metric(
     "Best Strategy",
-    best_strategy_row["strategy"],
+    best_strategy,
 )
 
 comparison_cols[1].metric(
@@ -484,18 +362,7 @@ st.dataframe(
 
 st.subheader("Capacity–Performance Trade-off")
 
-capacity_order = [
-    "AI Only",
-    "10%",
-    "25%",
-    "50%",
-    "75%",
-    "100%",
-]
-
-capacity_comparison = (
-    capacity_results.set_index("scenario").reindex(capacity_order).reset_index()
-)
+capacity_comparison = pd.DataFrame(api_get("/api/v1/capacity"))
 
 capacity_chart = capacity_comparison[
     [
