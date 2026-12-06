@@ -1,6 +1,6 @@
 # FraudOps
 
-![CI](https://github.com/martim-q-pfeli23/fraudops-human-ai-review/actions/workflows/ci.yaml/badge.svg)
+![CI](https://github.com/martim-q-pfelix23/fraudops-human-ai-review/actions/workflows/ci.yaml/badge.svg)
 
 **Capacity-aware Human-AI fraud alert review with analyst-specific routing.**
 
