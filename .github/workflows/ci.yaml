@@ -171,10 +171,14 @@ jobs:
           fi
 
           if [[ "$GITHUB_EVENT_NAME" == "push" ]] &&
-             git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null &&
-             git diff --quiet "$BEFORE_SHA" "$GITHUB_SHA" \
-               -- . ':!README.md' ':!docs/**'; then
-            echo "Documentation-only changes. Skipping deployment."
+            git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null &&
+            git diff --quiet "$BEFORE_SHA" "$GITHUB_SHA" \
+              -- . \
+              ':!README.md' \
+              ':!docs/**' \
+              ':!.github/artifact-registry-cleanup.json' \
+              ':!.github/workflows/ci.yaml'; then
+            echo "No application changes. Skipping deployment."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=true" >> "$GITHUB_OUTPUT"
