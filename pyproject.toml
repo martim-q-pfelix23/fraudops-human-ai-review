@@ -5,11 +5,15 @@ description = "Capacity-aware human-AI fraud alert review system built on the Fi
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165.2",
+    "httpx2>=2.18.0",
     "lightgbm>=4.7.0",
     "pandas>=3.0.5",
     "pyarrow>=25.0.1",
+    "pydantic>=2.14.4",
     "scikit-learn>=1.9.0",
     "streamlit>=1.62.0",
+    "uvicorn>=0.52.4",
 ]
 
 [build-system]

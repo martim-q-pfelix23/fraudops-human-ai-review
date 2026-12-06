@@ -1,0 +1,29 @@
+
+name: fraudops
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+
+    image: fraudops-backend:local
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+
+    image: fraudops-frontend:local
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    environment:
+      API_BASE_URL: http://backend:8000
+
+    depends_on:
+      backend:
+        condition: service_healthy

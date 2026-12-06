@@ -1,5 +1,6 @@
 
-FROM python:3.12-slim-bookworm
+# Shared base
+FROM python:3.12-slim-bookworm AS base
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /uvx /bin/
 
@@ -24,14 +25,31 @@ COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
-COPY app.py ./
-COPY data/processed/dashboard/ ./data/processed/dashboard/
-
 RUN useradd --create-home --uid 10001 --user-group fraudops
 
 ENV HOME=/home/fraudops
 
 USER fraudops
+
+
+# Backend
+FROM base AS backend
+
+COPY api.py ./
+COPY data/processed/dashboard/ ./data/processed/dashboard/
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"
+
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+# Frontend
+FROM base AS frontend
+
+COPY app.py ./
 
 EXPOSE 8501
 
