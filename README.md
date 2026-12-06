@@ -1,5 +1,7 @@
 # FraudOps
 
+![CI](https://github.com/martim-q-pfeli23/fraudops-human-ai-review/actions/workflows/ci.yaml/badge.svg)
+
 **Capacity-aware Human-AI fraud alert review with analyst-specific routing.**
 
 FraudOps studies a practical fraud-operations question: **when should an alert be resolved by an ML model, when should it be deferred to a human analyst, and which analyst should receive it when human capacity is limited?**
@@ -298,6 +300,21 @@ uv run --locked ruff format --check src tests app.py api.py
 ```
 
 The project includes 28 automated tests covering the core experimental logic, API response validation, invalid input handling, analyst capacity constraints and cross-endpoint consistency.
+
+## Continuous Integration
+
+FraudOps uses GitHub Actions to automatically validate code changes through two sequential jobs:
+
+| Job | Validation |
+|---|---|
+| Python Quality | Locked dependency installation, Ruff linting, formatting and 28 automated tests |
+| Docker Integration | Container image builds, Docker Compose configuration, health checks and inter-service HTTP communication |
+
+The pipeline runs on Ubuntu 24.04 (Linux AMD64) for pull requests targeting `main` and pushes to `main`.
+
+Local development has also been validated on Apple Silicon (ARM64).
+
+The workflow is defined in `.github/workflows/ci.yaml`.
 
 ## Leakage Policy
 
