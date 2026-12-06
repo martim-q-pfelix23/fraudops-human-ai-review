@@ -1,0 +1,44 @@
+
+# Virtual environments
+.venv*
+venv/
+
+# Git
+.git/
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# macOS
+**/.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Development files
+notebooks/
+tests/
+docs/
+
+# Build artifacts
+build/
+dist/
+
+# Data
+data/raw/
+data/processed/*
+!data/processed/dashboard/
+!data/processed/dashboard/**
+
+# Archives
+*.zip
