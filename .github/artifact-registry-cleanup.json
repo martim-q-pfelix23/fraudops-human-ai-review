@@ -6,7 +6,7 @@
     },
     "condition": {
       "tagState": "any",
-      "olderThan": "2d"
+      "olderThan": "1d"
     }
   },
   {
