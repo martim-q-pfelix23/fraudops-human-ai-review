@@ -1,47 +1,45 @@
 # FraudOps
 
-![CI](https://github.com/martim-q-pfelix23/fraudops-human-ai-review/actions/workflows/ci.yaml/badge.svg)
+[![CI](https://github.com/martim-q-pfelix23/fraudops-human-ai-review/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/martim-q-pfelix23/fraudops-human-ai-review/actions/workflows/ci.yaml)
 
 **Capacity-aware Human-AI fraud alert review with analyst-specific routing.**
 
-FraudOps studies a practical fraud-operations question: **when should an alert be resolved by an ML model, when should it be deferred to a human analyst, and which analyst should receive it when human capacity is limited?**
+FraudOps studies when an ML model should resolve a fraud alert, when a case should be deferred to a human analyst, and which analyst should receive it under limited review capacity. It combines LightGBM, uncertainty-based deferral, analyst-specific cost prediction and a capacity-aware allocation heuristic, evaluated on the Financial Fraud Alert Review (FiFAR) dataset.
 
-The project is built on the 2025 version of the **Financial Fraud Alert Review (FiFAR)** dataset. It combines a fraud classifier, uncertainty-based deferral, analyst-specific cost models, and a capacity-aware allocator, then evaluates the full system on a future temporal test period.
+**[Live dashboard](https://fraudops-frontend-o76epk3gha-ew.a.run.app)** | [Methodology](docs/METHODOLOGY.md) | [Architecture](docs/ARCHITECTURE.md) | [Deployment](docs/DEPLOYMENT.md)
 
-> **v1.0 scope:** FiFAR Team 1 (10 synthetic analysts), temporal evaluation, frozen dashboard artifacts, and a local Streamlit demonstration. Multi-team evaluation, fairness analysis, advanced Learning-to-Defer methods, and cloud deployment are intentionally left as post-v1.0 extensions.
+The v2.0 engineering milestone adds a versioned REST API, separate frontend/backend containers, automated CI/CD and authenticated service-to-service communication on Google Cloud Run. The scientific results from v1.0 remain unchanged. The deployed application serves frozen experimental results, not live model inference. The public demonstration is subject to cloud availability and trial limits; local execution remains available independently.
 
 ## Key Results
 
-Final evaluation is performed on **month 7** after training on months 3–5 and developing policies on month 6.
+Models were trained on months 3–5, policies developed on month 6 and final evaluation performed on month 7 for FiFAR Team 1 (10 synthetic analysts, 4,457 test alerts). Month 7 was inspected during early AI-baseline development; see [Limitations](docs/LIMITATIONS.md).
 
 | Strategy | Human review rate | Fraud recall | False-positive rate | Avg. decision cost | Cost reduction vs AI |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| AI Only | 0.0% | 90.2% | 72.0% | 0.05018 | — |
+| AI Only | 0.0% | 90.2% | 72.0% | 0.05018 | Reference |
 | Random Deferral | 90.9% | 89.1% | 45.4% | 0.03905 | 22.2% |
 | Uncertainty Deferral | 90.9% | 89.5% | 43.9% | 0.03786 | 24.6% |
 | **Smart Analyst Routing** | 90.9% | 87.6% | 26.6% | **0.03247** | **35.3%** |
 | Capacity-Aware FraudOps (100%) | 90.9% | 87.5% | 28.7% | 0.03373 | 32.8% |
 
-The main conclusions are:
+- Analyst-specific routing achieved the lowest average decision cost among the evaluated strategies, at the expense of lower fraud recall than AI Only.
+- Capacity distribution matters as well as total review capacity: the unconstrained router outperformed the 100% scenario because preferred analyst demand shifted between validation and test.
+- The cost-sensitive objective and recall are distinct metrics. Cost reductions are in experimental units, not financial savings.
 
-1. **Human-AI collaboration improves the cost-sensitive fraud-review objective.**
-2. **Analyst selection matters:** case-specific routing improves over random analyst assignment.
-3. **Capacity distribution matters as well as total capacity:** the unconstrained router outperforms the 100% capacity scenario because preferred analyst demand shifts between validation and test.
+| Capacity scenario | Human reviews | Avg. decision cost | Reduction vs AI |
+| --- | ---: | ---: | ---: |
+| AI Only | 0 | 0.05018 | Reference |
+| 10% | 405 | 0.04791 | 4.5% |
+| 25% | 1,013 | 0.04386 | 12.6% |
+| 50% | 2,026 | 0.03861 | 23.1% |
+| 75% | 3,038 | 0.03538 | 29.5% |
+| 100% | 4,051 | 0.03373 | 32.8% |
 
-At lower capacity levels, average test decision cost changes monotonically:
-
-| Capacity scenario | Human reviews | Avg. decision cost |
-| --- | ---: | ---: |
-| AI Only | 0 | 0.05018 |
-| 10% | 405 | 0.04791 |
-| 25% | 1,013 | 0.04386 |
-| 50% | 2,026 | 0.03861 |
-| 75% | 3,038 | 0.03538 |
-| 100% | 4,051 | 0.03373 |
+Capacity percentages scale the validation-derived human review capacity reference, not the total number of test alerts.
 
 ## Dashboard
 
-The repository includes frozen final-test artifacts, so the dashboard can be run **without downloading FiFAR or rerunning the notebooks**.
+The four frozen dashboard artifacts are included in the repository. No FiFAR download, notebook execution or model training is required to run the application.
 
 ### Operations Overview
 
@@ -61,116 +59,72 @@ The repository includes frozen final-test artifacts, so the dashboard can be run
   <img src="docs/assets/Dashboard-75.png" alt="FraudOps dashboard at 75 percent human capacity" width="100%">
 </p>
 
-The dashboard provides:
+The dashboard shows operational KPIs, analyst workload and utilisation, strategy comparisons, and the trade-off between human review capacity and decision cost. Selecting a capacity scenario retrieves existing experimental decisions and metrics; it does not rerun training or routing.
 
-- operations KPIs: AI decisions, human reviews, frauds detected/missed, false positives and decision cost;
-- analyst workload, capacity, utilisation and performance;
-- final strategy comparison;
-- the human-capacity / decision-cost trade-off.
-
-The v1.0 dashboard evaluates **FiFAR Team 1**, which contains 10 analysts drawn from the 50-expert FiFAR population.
-
-## How FraudOps Works
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[FiFAR fraud alerts] --> B[LightGBM fraud reviewer]
-    B --> C{Human review selected?}
-    C -- No --> D[AI decision]
-    C -- Yes --> E[Smart Cost Router]
-    H[Historical analyst decisions] --> E
-    E --> F[Rank analysts by predicted decision cost]
-    F --> G{Preferred analyst has capacity?}
-    G -- Yes --> I[Preferred human analyst]
-    G -- No --> J[Next-best available analyst]
-    J --> K{Any human capacity left?}
-    K -- No --> D
-    K -- Yes --> I
-    D --> L[Final decision]
-    I --> L
-    L --> M[Cost-sensitive evaluation]
+    subgraph Offline[Offline experiments]
+        D[FiFAR] --> N[Jupyter notebooks]
+        N --> A[Frozen CSV and Parquet artifacts]
+    end
+    subgraph Runtime[Application runtime]
+        U[Dashboard user] --> F[Streamlit frontend]
+        F -->|HTTP locally / authenticated HTTPS in Cloud| B[FastAPI backend]
+        A --> B
+    end
+    subgraph Delivery[Cloud delivery]
+        G[GitHub Actions] -->|OIDC / WIF| R[Artifact Registry]
+        R --> F
+        R --> B
+    end
 ```
 
-The operational objective uses the FiFAR asymmetric cost function:
+The offline experiment and runtime are separate: the FastAPI backend reads the bundled artifacts and computes response metrics; the Streamlit frontend consumes the API. In Docker Compose, only the frontend port is exposed to the host. On Google Cloud Run, the frontend is public and the backend requires IAM-authorised invocation using Google ID tokens from the frontend service account.
 
+The images use a shared locked Python 3.12 environment, separate build targets, BuildKit caching, non-root execution and HTTP health checks. Cloud Run services use separate runtime identities, request-based billing and scale-to-zero configuration.
 
-$C = 0.057\,FP + 1.0\,FN$
+## Quick Start: Docker Compose
 
-False negatives are therefore much more expensive than false positives.
-
-## Quick Start — Docker Compose
-
-The recommended way to run FraudOps is through Docker Compose, which manages both the Streamlit frontend and the FastAPI backend.
-
-### Requirements
-
-- Docker
-- Docker Compose
-
-### Build and start
+Requires Docker and Docker Compose. Clone the repository and run from its root:
 
 ```bash
+git clone https://github.com/martim-q-pfelix23/fraudops-human-ai-review.git
+cd fraudops-human-ai-review
 docker compose up --build -d --wait
 ```
 
-Access the dashboard at http://localhost:8501.
-
-### Monitor services
+Open <http://localhost:8501>.
 
 ```bash
 docker compose ps
 docker compose logs -f
-docker compose images
-```
-
-### Stop and remove containers
-
-```bash
+# Stop and remove the containers:
 docker compose down
 ```
 
-### Container architecture
-
-- Multi-stage Dockerfile with separate frontend and backend build targets.
-- Shared Python 3.12 environment with locked dependencies managed through uv.
-- BuildKit cache mounts and dependency-layer caching.
-- Non-root execution for both services.
-- Automated HTTP health checks.
-- Internal Docker networking and DNS-based service discovery.
-- Health-based service startup order.
-- Backend configuration through environment variables.
-- Experimental data artifacts stored exclusively in the backend image.
-
 ## Local Development
 
-For development without Docker, install the locked Python environment:
+Requires uv and Python 3.12. Install any platform-specific OpenMP dependency described in [Deployment](docs/DEPLOYMENT.md).
 
 ```bash
 uv sync --locked
-```
-
-Start the backend:
-
-```bash
 uv run --locked uvicorn api:app --reload --host 127.0.0.1 --port 8000
 ```
 
-In a separate terminal, start the frontend:
+In another terminal:
 
 ```bash
 uv run --locked streamlit run app.py
 ```
 
-- Dashboard: http://localhost:8501
-- API documentation: http://127.0.0.1:8000/docs
-- OpenAPI specification: http://127.0.0.1:8000/openapi.json
+Dashboard: <http://localhost:8501>. API documentation: <http://127.0.0.1:8000/docs>.
 
 ## REST API
 
-The FastAPI backend exposes operational metrics and precomputed experimental results through versioned REST endpoints.
-
-| Method | Endpoint | Description |
-|---|---|---|
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
 | GET | `/health` | API availability |
 | GET | `/api/v1/scenarios` | Available capacity scenarios |
 | GET | `/api/v1/scenarios/{capacity}/overview` | Operational KPIs |
@@ -178,115 +132,60 @@ The FastAPI backend exposes operational metrics and precomputed experimental res
 | GET | `/api/v1/strategies` | Human-AI strategy comparison |
 | GET | `/api/v1/capacity` | Capacity-performance trade-off |
 
-Response schemas and capacity parameters are validated through Pydantic.
+The API uses FastAPI and Pydantic for request and response contracts. The frontend uses HTTPX2. API v1 remains independent of the project release version. See [API documentation](docs/API.md) for examples and authentication details.
 
-The frontend consumes the API through HTTP requests and handles backend connection failures.
+## CI/CD and Cloud Deployment
 
-The API serves experimental analytics rather than real-time model inference.
+GitHub Actions validates pull requests and main-branch pushes on Ubuntu 24.04 (Linux AMD64).
+
+| Job | Purpose |
+| --- | --- |
+| Python Quality | Locked dependency installation, Ruff linting and formatting, 28 automated tests |
+| Docker Integration | Image builds, Compose health checks and inter-service API smoke tests |
+| Cloud Deployment | Eligible main-branch pushes or manual dispatch after CI; image publishing, Cloud Run updates and cloud smoke tests |
+
+The deployment uses GitHub OIDC and Google Cloud Workload Identity Federation instead of long-lived service-account keys. Images are tagged by commit SHA, with a `deployed` tag used to identify current versions. Documentation-only and selected configuration-only pushes skip image publication. The pipeline does not implement atomic cross-service deployment or automatic rollback.
+
+Cloud Logging and Monitoring provide platform logs and metrics; startup and liveness probes are configured. The Artifact Registry retention policy is configured for one day in dry-run mode as of the documentation baseline on 6 December 2026. Post-cleanup storage and automatic deletion remain operational follow-ups, and zero-cost hosting is not established. See [Deployment](docs/DEPLOYMENT.md) and [Security](docs/SECURITY.md).
 
 ## Reproducing the Experiments
 
-The raw FiFAR dataset is **not redistributed in this repository**.
-
-Download the current Financial Fraud Alert Review Dataset from Figshare:
-
-- Dataset DOI: https://doi.org/10.6084/m9.figshare.28351172
-- Scientific Data paper: https://doi.org/10.1038/s41597-025-04664-y
-
-Extract it so that the repository contains:
-
-```text
-data/
-└── raw/
-    └── FiFAR/
-        ├── alert_data/
-        ├── synthetic_experts/
-        └── testbed/
-```
-
-Then install the development environment and open JupyterLab:
+Raw FiFAR data is not redistributed. Download the dataset from [Figshare](https://doi.org/10.6084/m9.figshare.28351172), and extract it under `data/raw/FiFAR/` with `alert_data/`, `synthetic_experts/` and `testbed/` subdirectories.
 
 ```bash
-uv sync --frozen
-uv run jupyter lab
+uv sync --locked
+uv run --locked jupyter lab
 ```
 
-Run the notebooks in order:
+Run the notebooks in order (01–06). The final notebook exports the frozen dashboard artifacts.
 
-```text
-01_fifar_data_understanding.ipynb
-02_ai_model_baseline.ipynb
-03_human_ai_baselines.ipynb
-04_smart_analyst_routing.ipynb
-05_capacity_aware_fraudops.ipynb
-06_final_experimental_evaluation.ipynb
-```
+### Experimental design
 
-The final notebook also exports the frozen dashboard artifacts.
+- Training: months 3–5 (20,765 alerts); validation: month 6 (5,400); final test: month 7 (4,457).
+- LightGBM fraud classifier with 30 predictive features; upstream `model_score` retained; constant `device_fraud_count` excluded; validation-selected threshold approximately 0.0605.
+- AI Only, Random Deferral, Uncertainty Deferral, Smart Analyst Routing and Capacity-Aware FraudOps compared using asymmetric decision cost: $C = 0.057\,FP + 1.0\,FN$.
+- Capacity allocation reserves preferred analyst assignments before assigning overflow to the next-lowest predicted-cost analyst with capacity. Cases outside the review budget retain the AI decision.
+- Future expert predictions are used only after analyst selection to simulate decisions, not as routing inputs. Future error probabilities and synthetic expert generation parameters are excluded from routing.
 
-## Experimental Design
-
-### Temporal split
-
-- **Train:** months 3–5 — 20,765 alerts
-- **Validation:** month 6 — 5,400 alerts
-- **Final test:** month 7 — 4,457 alerts
-
-### AI reviewer
-
-- LightGBM classifier
-- 30 predictive features
-- upstream `model_score` retained because it is available when an alert reaches FraudOps
-- `device_fraud_count` excluded because it is constant
-- validation-selected threshold: approximately **0.0605**
-
-### Human-AI policies
-
-- **AI Only** — no human review
-- **Random Deferral** — random alerts and random Team 1 analysts
-- **Uncertainty Deferral** — alerts closest to the frozen AI threshold, random analyst
-- **Smart Analyst Routing** — per-analyst cost regressors estimate the expected decision cost for each deferred alert
-- **Capacity-Aware FraudOps** — prioritised alerts are routed to their preferred available analyst, with next-best fallback and AI fallback when human capacity is exhausted
-
-See [Methodology](docs/METHODOLOGY.md) for the full experimental protocol.
+See [Methodology](docs/METHODOLOGY.md) for the full protocol and [Limitations](docs/LIMITATIONS.md) for its evaluation boundaries.
 
 ## Repository Structure
 
 ```text
 fraudops-human-ai-review/
-├── app.py
-├── api.py
+├── .github/
+│   ├── workflows/ci.yaml
+│   └── artifact-registry-cleanup.json
+├── app.py                       # Streamlit frontend
+├── api.py                       # FastAPI backend
 ├── Dockerfile
+├── compose.yaml
 ├── .dockerignore
-├── data/
-│   └── processed/
-│       └── dashboard/         # frozen artifacts required by the app
-├── docs/
-│   ├── assets/
-│   ├── ARCHITECTURE.md
-│   ├── LIMITATIONS.md
-│   ├── METHODOLOGY.md
-│   ├── PROJECT_SCOPE.md
-│   └── ROADMAP.md
-├── notebooks/
-│   ├── 01_fifar_data_understanding.ipynb
-│   ├── 02_ai_model_baseline.ipynb
-│   ├── 03_human_ai_baselines.ipynb
-│   ├── 04_smart_analyst_routing.ipynb
-│   ├── 05_capacity_aware_fraudops.ipynb
-│   └── 06_final_experimental_evaluation.ipynb
-├── src/
-│   └── fraudops/
-|       ├── dashboard.py
-│       ├── capacity.py
-│       ├── evaluation.py
-│       └── routing.py
+├── data/processed/dashboard/    # frozen runtime artifacts
+├── docs/                        # technical documentation and screenshots
+├── notebooks/                   # six experimental notebooks
+├── src/fraudops/                # routing, capacity, evaluation and dashboard logic
 ├── tests/
-│   ├── test_api.py
-│   ├── test_capacity.py
-│   ├── test_dashboard_artifacts.py
-│   ├── test_evaluation.py
-│   └── test_routing.py
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -294,84 +193,36 @@ fraudops-human-ai-review/
 ## Quality Checks
 
 ```bash
-uv run --locked python -m pytest -q
 uv run --locked ruff check src tests app.py api.py
 uv run --locked ruff format --check src tests app.py api.py
+uv run --locked python -m pytest -q
 ```
 
-The project includes 28 automated tests covering the core experimental logic, API response validation, invalid input handling, analyst capacity constraints and cross-endpoint consistency.
-
-## Continuous Integration
-
-FraudOps uses GitHub Actions to automatically validate code changes through two sequential jobs:
-
-| Job | Validation |
-|---|---|
-| Python Quality | Locked dependency installation, Ruff linting, formatting and 28 automated tests |
-| Docker Integration | Container image builds, Docker Compose configuration, health checks and inter-service HTTP communication |
-
-The pipeline runs on Ubuntu 24.04 (Linux AMD64) for pull requests targeting `main` and pushes to `main`.
-
-Local development has also been validated on Apple Silicon (ARM64).
-
-The workflow is defined in `.github/workflows/ci.yaml`.
-
-## Leakage Policy
-
-FraudOps distinguishes between information available at decision time and oracle information available only for simulation/evaluation.
-
-**Allowed for routing:**
-
-- alert features;
-- upstream `model_score`;
-- historical analyst assignments and decisions;
-- analyst capacities.
-
-**Not allowed as routing inputs:**
-
-- future expert predictions;
-- future analyst error probabilities;
-- synthetic expert generation parameters.
-
-Future expert predictions are queried **only after an analyst has been selected** to simulate the decision that analyst would have made.
+The 28 automated tests cover experimental logic, capacity constraints, dashboard artifacts, API contracts and invalid inputs. The integration workflow checks container health and frontend-to-backend communication. These checks are not a load test or a complete security assessment.
 
 ## Limitations
 
-The most important limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md). In particular:
+FiFAR Team 1 uses synthetic analysts and the experiment starts with alerts from an upstream model. Capacity scenarios are derived from the validation reference mix; the allocation method is a greedy heuristic, not a global optimiser. The final test period was inspected during early AI-baseline work. Multi-team evaluation and fairness analysis are outside the evaluated scope.
 
-- v1.0 evaluates only FiFAR Team 1;
-- analysts are synthetic rather than real fraud investigators;
-- the project starts from applications already flagged by an upstream alert model;
-- the capacity allocator is a transparent heuristic rather than a globally optimal assignment solver;
-- capacity-scarcity scenarios are derived project scenarios rather than the full FiFAR benchmark suite;
-- month 7 was inspected during early AI-baseline development, so it is not a perfectly untouched test set, although Human-AI routing and capacity policies were developed without test outcomes.
+The cloud application displays offline experimental results. It has no live inference, live bank-data ingestion, real analyst queue or individual dashboard-user authentication. Production availability, security certification and guaranteed zero-cost hosting are outside the release scope.
 
 ## Documentation
 
-- [Project Scope](docs/PROJECT_SCOPE.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Methodology](docs/METHODOLOGY.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Limitations](docs/LIMITATIONS.md)
-- [v1.0 Release Checklist](docs/RELEASE_CHECKLIST.md)
-
-## Planned Extensions
-
-Post-v1.0 work is deliberately separated from the core project:
-
-- **Multi-Team Evaluation** — repeat routing/capacity experiments across additional FiFAR teams and add team selection to the dashboard;
-- **Fairness Analysis** — study demographic disparities introduced or mitigated by Human-AI routing;
-- **Advanced Learning to Defer** — compare against a more advanced L2D approach;
-
+| Document | Contents |
+| --- | --- |
+| [Project Scope](docs/PROJECT_SCOPE.md) | Research questions, scope and release criteria |
+| [Methodology](docs/METHODOLOGY.md) | Experimental protocol and results |
+| [Architecture](docs/ARCHITECTURE.md) | Offline and runtime architecture |
+| [API](docs/API.md) | REST contract and examples |
+| [Deployment](docs/DEPLOYMENT.md) | Local and cloud runbook, recovery and cost controls |
+| [Security](docs/SECURITY.md) | IAM, authentication and operational risks |
+| [Limitations](docs/LIMITATIONS.md) | Scientific and engineering limitations |
+| [Roadmap](docs/ROADMAP.md) | Development history and optional extensions |
 
 ## Dataset Attribution
 
-FraudOps is an independent portfolio project built using FiFAR. The FiFAR dataset and accompanying research were created by Alves et al. and are not included in this repository.
+FraudOps is an independent portfolio project based on FiFAR. The raw dataset and accompanying research were created by Alves et al.
 
 > Alves, J. V., Leitão, D., Jesus, S. et al. **A benchmarking framework and dataset for learning to defer in human-AI decision-making.** Scientific Data 12, 506 (2025). https://doi.org/10.1038/s41597-025-04664-y
 
 Dataset: https://doi.org/10.6084/m9.figshare.28351172
-
-## Status
-
-**FraudOps v2.0 — Containerised frontend/backend architecture operational locally. Continuous integration and cloud deployment pending.**
