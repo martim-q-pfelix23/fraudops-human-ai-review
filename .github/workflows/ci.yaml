@@ -117,3 +117,200 @@ jobs:
       - name: Stop services
         if: always()
         run: docker compose down
+  deploy:
+    name: Cloud Deployment
+    runs-on: ubuntu-24.04
+    needs: [quality, docker]
+    timeout-minutes: 30
+
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch')
+
+    permissions:
+      contents: read
+      id-token: write
+
+    concurrency:
+      group: fraudops-production
+      cancel-in-progress: false
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      REPOSITORY: ${{ vars.GCP_REPOSITORY }}
+      REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_REPOSITORY }}
+      IMAGE_TAG: ${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check deployment requirements
+        id: plan
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CURRENT_SHA="$(gh api \
+            "repos/$GITHUB_REPOSITORY/git/ref/heads/main" \
+            --jq '.object.sha')"
+
+          if [[ "$CURRENT_SHA" != "$GITHUB_SHA" ]]; then
+            echo "Skipping outdated workflow run."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]] &&
+             git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null &&
+             git diff --quiet "$BEFORE_SHA" "$GITHUB_SHA" \
+               -- . ':!README.md' ':!docs/**'; then
+            echo "Documentation-only changes. Skipping deployment."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build container images
+        if: steps.plan.outputs.deploy == 'true'
+        run: |
+          for TARGET in backend frontend; do
+            docker buildx build \
+              --platform linux/amd64 \
+              --target "$TARGET" \
+              --tag "$REGISTRY/$TARGET:$IMAGE_TAG" \
+              --load .
+
+            ARCH="$(docker image inspect \
+              "$REGISTRY/$TARGET:$IMAGE_TAG" \
+              --format '{{.Os}}/{{.Architecture}}')"
+
+            test "$ARCH" = "linux/amd64"
+          done
+
+      - name: Authenticate to Google Cloud
+        if: steps.plan.outputs.deploy == 'true'
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Verify Google Cloud CLI
+        if: steps.plan.outputs.deploy == 'true'
+        run: gcloud --version
+
+      - name: Publish container images
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          printf '%s' "$ACCESS_TOKEN" | docker login \
+            -u oauth2accesstoken \
+            --password-stdin \
+            "${REGION}-docker.pkg.dev"
+
+          for TARGET in backend frontend; do
+            docker push "$REGISTRY/$TARGET:$IMAGE_TAG"
+          done
+
+      - name: Deploy backend and frontend
+        if: steps.plan.outputs.deploy == 'true'
+        id: cloud
+        env:
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          for TARGET in backend frontend; do
+            IMAGE="$REGISTRY/$TARGET:$IMAGE_TAG"
+
+            gcloud run services update "fraudops-$TARGET" \
+              --image="$IMAGE" \
+              --region="$REGION" \
+              --project="$PROJECT_ID" \
+              --quiet
+
+            gcloud artifacts docker tags add \
+              "$IMAGE" \
+              "$REGISTRY/$TARGET:deployed" \
+              --project="$PROJECT_ID" \
+              --quiet
+
+            SERVICE_URL="$(gcloud run services describe \
+              "fraudops-$TARGET" \
+              --region="$REGION" \
+              --project="$PROJECT_ID" \
+              --format='value(status.url)')"
+
+            test -n "$SERVICE_URL"
+
+            echo "${TARGET}_url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Obtain backend identity token
+        if: steps.plan.outputs.deploy == 'true'
+        id: backend-auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+          token_format: id_token
+          id_token_audience: ${{ steps.cloud.outputs.backend_url }}
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Validate Cloud deployment
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          BACKEND_URL: ${{ steps.cloud.outputs.backend_url }}
+          FRONTEND_URL: ${{ steps.cloud.outputs.frontend_url }}
+          ID_TOKEN: ${{ steps.backend-auth.outputs.id_token }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 \
+            "$FRONTEND_URL/_stcore/health"
+
+          STATUS="$(curl --silent --show-error --max-time 60 \
+            --output /dev/null \
+            --write-out '%{http_code}' \
+            "$BACKEND_URL/health")"
+
+          if [[ "$STATUS" != "401" && "$STATUS" != "403" ]]; then
+            echo "Unexpected unauthenticated response: $STATUS"
+            exit 1
+          fi
+
+          curl --fail --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $ID_TOKEN" \
+            "$BACKEND_URL/health" |
+            jq -e '.status == "ok"'
+
+          curl --fail --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $ID_TOKEN" \
+            "$BACKEND_URL/api/v1/scenarios/50/overview" |
+            jq -e '
+              .alerts_processed == 4457 and
+              .human_reviews == 2026 and
+              .ai_decisions == 2431
+            '
+
+          echo "Cloud deployment checks passed."
+
+      - name: Docker logout
+        if: always() && steps.plan.outputs.deploy == 'true'
+        run: docker logout "${REGION}-docker.pkg.dev"  
+  
