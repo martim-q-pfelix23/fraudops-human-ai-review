@@ -3,6 +3,9 @@ import os
 import httpx2
 import pandas as pd
 import streamlit as st
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport.requests import Request
+from google.oauth2.id_token import fetch_id_token
 
 # --------------------------------------------------
 # Configuration
@@ -12,6 +15,8 @@ API_BASE_URL = os.getenv(
     "API_BASE_URL",
     "http://127.0.0.1:8000",
 ).rstrip("/")
+
+API_AUTH_MODE = os.getenv("API_AUTH_MODE", "none")
 
 st.set_page_config(
     page_title="FraudOps",
@@ -25,11 +30,35 @@ st.set_page_config(
 # --------------------------------------------------
 
 
+def get_api_headers() -> dict[str, str]:
+    if API_AUTH_MODE == "none":
+        return {}
+
+    if API_AUTH_MODE != "google":
+        raise ValueError("Unsupported API authentication mode.")
+
+    token = fetch_id_token(
+        Request(),
+        API_BASE_URL,
+    )
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+try:
+    api_headers = get_api_headers()
+
+except (GoogleAuthError, ValueError):
+    st.error("Unable to authenticate with the FraudOps API.")
+    st.stop()
+
+
 def api_get(path: str):
     try:
         response = httpx2.get(
             f"{API_BASE_URL}{path}",
-            timeout=10.0,
+            headers=api_headers,
+            timeout=30.0,
         )
 
         response.raise_for_status()
